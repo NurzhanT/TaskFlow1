@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650" role="img" aria-labelledby="title desc">
+  <title id="title">TaskFlow frontend architecture</title>
+  <desc id="desc">The application shell connects to three features. Features use shared async hooks that read from the mock API and update shared Context state.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#54564e"/></marker>
+    <marker id="arrowRust" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a45136"/></marker>
+    <style>
+      .bg{fill:#f3f1eb}.title{font:700 26px Arial,sans-serif;fill:#292b26}.subtitle{font:14px Arial,sans-serif;fill:#74746b}.box{fill:#fffefa;stroke:#c9c6bb;stroke-width:1.5}.shell{fill:#30322c;stroke:#30322c}.feature{fill:#ede9dd;stroke:#aaa795}.shared{fill:#e5e7dc;stroke:#969b82}.api{fill:#f0e0d5;stroke:#bd765a}.head{font:700 16px Arial,sans-serif;fill:#30312b}.body{font:13px Arial,sans-serif;fill:#62635b}.shellText{fill:#f7f4ec}.line{fill:none;stroke:#54564e;stroke-width:2;marker-end:url(#arrow)}.rustLine{fill:none;stroke:#a45136;stroke-width:2;marker-end:url(#arrowRust)}.dash{fill:none;stroke:#969b82;stroke-width:1.5;stroke-dasharray:6 5}
+    </style>
+  </defs>
+  <rect class="bg" width="1100" height="650" rx="8"/>
+  <text class="title" x="48" y="50">TaskFlow · Frontend architecture</text>
+  <text class="subtitle" x="48" y="76">Feature-based React application with shared async data and state</text>
+
+  <rect class="box" x="55" y="120" width="160" height="62" rx="5"/><text class="head" x="135" y="147" text-anchor="middle">Browser</text><text class="body" x="135" y="166" text-anchor="middle">renders the application</text>
+  <path class="line" d="M215 151H320"/>
+  <rect class="shell" x="325" y="112" width="450" height="78" rx="5"/><text class="head shellText" x="550" y="144" text-anchor="middle">App shell · App.tsx</text><text class="body shellText" x="550" y="166" text-anchor="middle">navigation · workspace controls · active feature</text>
+
+  <path class="line" d="M450 190V225H195V252"/><path class="line" d="M550 190V252"/><path class="line" d="M650 190V225H905V252"/>
+  <rect class="box" x="65" y="255" width="260" height="86" rx="5"/><text class="head" x="195" y="286" text-anchor="middle">Dashboard feature</text><text class="body" x="195" y="310" text-anchor="middle">summary · activity chart · projects</text>
+  <rect class="box" x="420" y="255" width="260" height="86" rx="5"/><text class="head" x="550" y="286" text-anchor="middle">Tasks feature</text><text class="body" x="550" y="310" text-anchor="middle">create · filter · complete tasks</text>
+  <rect class="box" x="775" y="255" width="260" height="86" rx="5"/><text class="head" x="905" y="286" text-anchor="middle">Notifications feature</text><text class="body" x="905" y="310" text-anchor="middle">show · mark as read</text>
+
+  <path class="line" d="M195 341V385H430V414"/><path class="line" d="M550 341V414"/><path class="line" d="M905 341V385H670V414"/>
+  <rect class="shared" x="345" y="418" width="410" height="84" rx="5"/><text class="head" x="550" y="450" text-anchor="middle">Shared async hooks</text><text class="body" x="550" y="474" text-anchor="middle">loading · success · error · pass data to feature screens</text>
+
+  <path class="rustLine" d="M440 502V548H275V572"/><path class="rustLine" d="M660 502V548H825V572"/>
+  <rect class="api" x="90" y="575" width="370" height="56" rx="5"/><text class="head" x="275" y="600" text-anchor="middle">Mock API adapter</text><text class="body" x="275" y="619" text-anchor="middle">sample server responses · simulated delay/errors</text>
+  <rect class="shared" x="640" y="575" width="370" height="56" rx="5"/><text class="head" x="825" y="600" text-anchor="middle">AppContext + reducer</text><text class="body" x="825" y="619" text-anchor="middle">shared tasks · notifications · navigation</text>
+  <path class="dash" d="M460 575C490 540 610 540 640 575"/>
+  <path class="rustLine" d="M1010 603H1070V365H195"/>
+  <path class="rustLine" d="M195 365V341"/><path class="rustLine" d="M550 365V341"/><path class="rustLine" d="M905 365V341"/>
+</svg>

@@ -1,0 +1,16 @@
+flowchart TD
+  Browser[Browser] --> App[App shell and navigation]
+  App --> Dashboard[Dashboard feature]
+  App --> Tasks[Tasks feature]
+  App --> Notifications[Notifications feature]
+  App --> Provider[AppProvider / reducer]
+  Dashboard --> Hooks[Shared async hooks]
+  Tasks --> Hooks
+  Notifications --> Hooks
+  Hooks --> API[Mock API adapter]
+  Hooks --> Provider
+  Provider --> Dashboard
+  Provider --> Tasks
+  Provider --> Notifications
+  Types[Shared TypeScript contracts] -. defines data shapes .-> API
+  Types -. defines data shapes .-> Hooks
