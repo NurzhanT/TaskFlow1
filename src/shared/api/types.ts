@@ -1,11 +1,11 @@
-export type ViewId = 'dashboard' | 'tasks' | 'notifications';
+export type ViewId = "dashboard" | "tasks" | "notifications";
 
 export type Task = {
   id: number;
   title: string;
   project: string;
   dueDate: string;
-  priority: 'High' | 'Medium' | 'Low';
+  priority: "High" | "Medium" | "Low";
   completed: boolean;
 };
 
@@ -23,4 +23,4 @@ export type DashboardSummary = {
   teamMembers: number;
 };
 
-export type AsyncStatus = 'loading' | 'success' | 'error';
+export type AsyncStatus = "loading" | "success" | "error";
