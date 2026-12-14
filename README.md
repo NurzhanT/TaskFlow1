@@ -66,17 +66,15 @@ The application uses a feature-based structure to keep each page's presentation 
 
 The API is mocked in the browser and returns sample records after a short delay. New projects, tasks, and preferences live in application memory and reset after reload. Authentication, a production backend, and persistent storage are outside this assignment prototype. The UI is responsive and focuses on three independent modules.
 
-## Connect your project to a GitHub repository
-
-Create an empty repository on GitHub first. Do not select “Add a README” there. Then open a terminal in this project folder and replace `YOUR-NAME` with your GitHub username:
+## Connecting project to a GitHub repository
 
 ```bash
 git init -b main
 git add .
-git commit -m "Add TaskFlow frontend assignment"
-git remote add origin https://github.com/YOUR-NAME/taskflow-assignment-1.git
+git commit -m "Add TaskFlow project"
+git remote add origin https://github.com/NurzhanT/taskflow-assignment-1.git
 git push -u origin main
 ```
 
-If Git says `origin` already exists, use `git remote set-url origin https://github.com/YOUR-NAME/taskflow-assignment-1.git` instead of the `remote add` command. GitHub may ask you to sign in through the browser.
+git remote set-url origin https://github.com/YOUR-NAME/taskflow-assignment-1.git
 #
