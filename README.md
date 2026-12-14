@@ -72,9 +72,9 @@ The API is mocked in the browser and returns sample records after a short delay.
 git init -b main
 git add .
 git commit -m "Add TaskFlow project"
-git remote add origin https://github.com/NurzhanT/taskflow-assignment-1.git
+git remote add origin https://github.com/NurzhanT/TaskFlow1.git
 git push -u origin main
 ```
 
-git remote set-url origin https://github.com/YOUR-NAME/taskflow-assignment-1.git
+
 #
