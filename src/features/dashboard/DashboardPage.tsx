@@ -5,7 +5,7 @@ import type { Dispatch, SetStateAction } from 'react';
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const monthWeeks = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4', 'Wk 5', 'Wk 6', 'Wk 7'];
 
-export function DashboardPage({ openDialog, range, setRange }: { openDialog: (dialog: 'task' | 'project') => void; range: 'This week' | 'This month'; setRange: Dispatch<SetStateAction<'This week' | 'This month'>> }) {
+export function DashboardPage({ userName, openDialog, range, setRange }: { userName: string; openDialog: (dialog: 'task' | 'project') => void; range: 'This week' | 'This month'; setRange: Dispatch<SetStateAction<'This week' | 'This month'>> }) {
   const { state, dispatch } = useAppState();
   const { tasks, status: taskStatus, error: taskError } = useTaskData();
   const { summary, status, error } = useDashboardData();
@@ -15,7 +15,7 @@ export function DashboardPage({ openDialog, range, setRange }: { openDialog: (di
   return (
     <div className="page-stack dashboard-stack">
       <section className="welcome-row">
-        <div><p className="eyebrow">YOUR WORKSPACE · MONDAY</p><h1>Good morning, Alex.</h1><p className="muted">A clear view of what needs your attention.</p></div>
+        <div><p className="eyebrow">YOUR WORKSPACE · MONDAY</p><h1>Good morning, {userName}.</h1><p className="muted">A clear view of what needs your attention.</p></div>
         <button className="primary-button" onClick={() => openDialog('task')}>＋ Add task</button>
       </section>
 
