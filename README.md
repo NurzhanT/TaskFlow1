@@ -87,16 +87,3 @@ The project uses feature-based architecture with container/presentational separa
 
 For a production dissertation system, the mock adapter would be replaced by a REST backend serving market data and model inference. Authentication, authorization, image storage, data validation, persistence, and model evaluation would be implemented outside this frontend prototype.
 
-## Connect to your GitHub repository
-
-Create an empty repository on GitHub, then run these commands in a terminal opened at the project folder. Replace `YOUR-USERNAME` with your GitHub username:
-
-```bash
-git init -b main
-git add .
-git commit -m "Add AutoValue Lab frontend"
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
-```
-
-If `origin` already exists, use `git remote set-url origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git` instead of `git remote add origin ...`.
