@@ -1,86 +1,110 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { mockApi } from "../api/mockApi";
-import type { AsyncStatus, DashboardSummary } from "../api/types";
+import type {
+  AsyncStatus,
+  DashboardSummary,
+  ModelMetrics,
+  NotificationItem,
+  PricePrediction,
+  VehicleInput,
+  VehicleListing,
+} from "../api/types";
 import { useAppState } from "../../state/AppContext";
 
-export function useTaskData() {
-  const { state, dispatch } = useAppState();
-  const [status, setStatus] = useState<AsyncStatus>(
-    state.tasksLoaded ? "success" : "loading",
-  );
-  const [error, setError] = useState("");
+type ResourceState<T> = {
+  data: T | null;
+  status: AsyncStatus;
+  error: string;
+};
+
+function useResource<T>(request: () => Promise<T>) {
+  const [attempt, setAttempt] = useState(0);
+  const [resource, setResource] = useState<ResourceState<T>>({
+    data: null,
+    status: "loading",
+    error: "",
+  });
 
   useEffect(() => {
-    if (state.tasksLoaded) return;
+    let active = true;
+    setResource((current) => ({ ...current, status: "loading", error: "" }));
+
+    request()
+      .then((data) => {
+        if (active) setResource({ data, status: "success", error: "" });
+      })
+      .catch(() => {
+        if (active) {
+          setResource({
+            data: null,
+            status: "error",
+            error: "The data could not be loaded. Please try again.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [attempt, request]);
+
+  const retry = useCallback(() => {
+    setResource((current) => ({ ...current, status: "loading", error: "" }));
+    setAttempt((current) => current + 1);
+  }, []);
+
+  return { ...resource, retry };
+}
+
+const loadDashboard = () => mockApi.getDashboardSummary();
+const loadVehicles = () => mockApi.getVehicles();
+const loadModelMetrics = () => mockApi.getModelMetrics();
+
+export function useDashboardData() {
+  return useResource<DashboardSummary>(loadDashboard);
+}
+
+export function useModelMetrics() {
+  return useResource<ModelMetrics>(loadModelMetrics);
+}
+
+export function useVehicleData() {
+  const { state, dispatch } = useAppState();
+  const [status, setStatus] = useState<AsyncStatus>(
+    state.vehiclesLoaded ? "success" : "loading",
+  );
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (state.vehiclesLoaded) return;
     let active = true;
     setStatus("loading");
     mockApi
-      .getTasks()
-      .then((tasks) => {
-        if (active) {
-          dispatch({ type: "tasks/load", tasks });
-          setStatus("success");
-        }
+      .getVehicles()
+      .then((vehicles: VehicleListing[]) => {
+        if (!active) return;
+        dispatch({ type: "vehicles/load", vehicles });
+        setStatus("success");
       })
       .catch(() => {
         if (active) {
-          setError("Tasks could not be loaded.");
+          setError("Vehicle listings could not be loaded.");
           setStatus("error");
         }
       });
     return () => {
       active = false;
     };
-  }, [dispatch, state.tasksLoaded]);
+  }, [attempt, dispatch, state.vehiclesLoaded]);
 
-  return {
-    tasks: state.tasks,
-    status,
-    error,
-    retry: () => {
-      setError("");
-      setStatus("loading");
-      mockApi
-        .getTasks()
-        .then((tasks) => {
-          dispatch({ type: "tasks/load", tasks });
-          setStatus("success");
-        })
-        .catch(() => {
-          setError("Tasks could not be loaded.");
-          setStatus("error");
-        });
-    },
-  };
-}
-
-export function useDashboardData() {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [status, setStatus] = useState<AsyncStatus>("loading");
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    mockApi
-      .getDashboardSummary()
-      .then((data) => {
-        if (active) {
-          setSummary(data);
-          setStatus("success");
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError("Dashboard data could not be loaded.");
-          setStatus("error");
-        }
-      });
-    return () => {
-      active = false;
-    };
+  const retry = useCallback(() => {
+    setError("");
+    setStatus("loading");
+    setAttempt((current) => current + 1);
   }, []);
 
-  return { summary, status, error };
+  return { vehicles: state.vehicles, status, error, retry };
 }
 
 export function useNotificationData() {
@@ -89,17 +113,17 @@ export function useNotificationData() {
     state.notificationsLoaded ? "success" : "loading",
   );
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (state.notificationsLoaded) return;
     let active = true;
     mockApi
       .getNotifications()
-      .then((items) => {
-        if (active) {
-          dispatch({ type: "notifications/load", notifications: items });
-          setStatus("success");
-        }
+      .then((items: NotificationItem[]) => {
+        if (!active) return;
+        dispatch({ type: "notifications/load", notifications: items });
+        setStatus("success");
       })
       .catch(() => {
         if (active) {
@@ -110,7 +134,45 @@ export function useNotificationData() {
     return () => {
       active = false;
     };
-  }, [dispatch, state.notificationsLoaded]);
+  }, [attempt, dispatch, state.notificationsLoaded]);
 
-  return { notifications: state.notifications, status, error };
+  const retry = useCallback(() => {
+    setError("");
+    setStatus("loading");
+    setAttempt((current) => current + 1);
+  }, []);
+
+  return {
+    notifications: state.notifications,
+    status,
+    error,
+    retry,
+  };
+}
+
+export function usePricePrediction() {
+  const { dispatch } = useAppState();
+  const [result, setResult] = useState<PricePrediction | null>(null);
+  const [status, setStatus] = useState<AsyncStatus>("idle");
+  const [error, setError] = useState("");
+
+  const predict = useCallback(
+    async (vehicle: VehicleInput) => {
+      setStatus("loading");
+      setError("");
+      setResult(null);
+      try {
+        const prediction = await mockApi.predictPrice(vehicle);
+        setResult(prediction);
+        setStatus("success");
+        dispatch({ type: "prediction/add", prediction });
+      } catch {
+        setError("The valuation service is unavailable. Please try again.");
+        setStatus("error");
+      }
+    },
+    [dispatch],
+  );
+
+  return { result, status, error, predict };
 }

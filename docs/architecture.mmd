@@ -1,16 +1,39 @@
 flowchart TD
-  Browser[Browser] --> App[App shell and navigation]
-  App --> Dashboard[Dashboard feature]
-  App --> Tasks[Tasks feature]
-  App --> Notifications[Notifications feature]
-  App --> Provider[AppProvider / reducer]
-  Dashboard --> Hooks[Shared async hooks]
-  Tasks --> Hooks
-  Notifications --> Hooks
+  Browser[Browser] --> App[App shell and role-based navigation]
+  App --> UserRole[Standard user demo role]
+  App --> AdminRole[Administrator demo role]
+
+  UserRole --> Dashboard[Dashboard container]
+  UserRole --> Estimator[Price estimator container]
+  UserRole --> Market[Market listings container]
+  UserRole --> History[Prediction history]
+  AdminRole --> Dashboard
+  AdminRole --> Estimator
+  AdminRole --> Dataset[Vehicle dataset container]
+  AdminRole --> Analytics[Model analytics container]
+  AdminRole --> Activity[Activity feed]
+
+  Estimator --> Form[Estimator form presenter]
+  Market --> Table[Vehicle table presenter]
+  Dashboard --> SharedUI[Shared UI components]
+  Estimator --> SharedUI
+  Market --> SharedUI
+  Analytics --> SharedUI
+
+  Dashboard --> Hooks[Reusable async hooks]
+  Estimator --> Hooks
+  Market --> Hooks
+  Dataset --> Hooks
+  Analytics --> Hooks
+  Activity --> Hooks
   Hooks --> API[Mock API adapter]
-  Hooks --> Provider
-  Provider --> Dashboard
-  Provider --> Tasks
-  Provider --> Notifications
-  Types[Shared TypeScript contracts] -. defines data shapes .-> API
-  Types -. defines data shapes .-> Hooks
+  Hooks --> State[Context API and reducer]
+  State --> Dashboard
+  State --> History
+  State --> Activity
+  Types[TypeScript data contracts] -.-> Hooks
+  Types -.-> API
+
+  API --> Loading[Loading state]
+  API --> Success[Success state]
+  API --> Error[Error state and retry]

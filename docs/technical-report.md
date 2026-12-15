@@ -1,86 +1,85 @@
 # Design and Implementation of a Modular Frontend Application Architecture
 
-**Project:** TaskFlow project management dashboard  
+## AutoValue Lab: Used-Car Price Valuation Interface
+
+**Dissertation topic:** Development of a Deep Learning Framework for Used Car Price Prediction Using Vehicle Images and Market Data  
 **Technology:** React, TypeScript, Vite  
+**Architecture:** Feature-based modules with container/presentational separation  
 **State management:** Context API and `useReducer`  
-**API:** Delayed browser mock API
+**Data source:** Asynchronous mock API
 
-## 1. Introduction and objectives
+## 1. Introduction
 
-This report describes TaskFlow, a small single-page application prototype for project and task coordination. The goal is to demonstrate how a frontend can be divided into independent functional areas while keeping shared concerns, such as state and data access, reusable. The implementation focuses on three features: a dashboard, task management, and notifications. Together, these features demonstrate modular UI, a data visualization, cross-feature communication, and asynchronous data retrieval.
+AutoValue Lab is a frontend prototype for a used-car valuation platform related to the dissertation topic of price prediction from vehicle images and market data. The purpose of the assignment is to demonstrate a modular single-page application architecture, not to train or deploy a deep-learning model. The prototype lets a standard user submit vehicle attributes and optionally select an image, then displays a simulated price range. An administrator can inspect the sample vehicle dataset and illustrative model-monitoring metrics.
 
-The design is intended for a student-scale assignment rather than production deployment. It uses a mock API so the complete interaction can be run locally without backend credentials or a separate server. The mock adapter has the same asynchronous interface a real REST client can expose, which makes the transition to a backend straightforward. The application currently uses sample records and does not persist changes after a page reload.
+This distinction is important. The interface does not upload image pixels, call an inference server, or calculate measured model accuracy. The mock API returns sample records after a delay and uses a simple illustrative calculation so that the frontend can demonstrate asynchronous behavior. The architecture has a clear API boundary where a real REST backend and a trained inference service could be connected later.
 
-The main design goals are:
+The implementation focuses on the following goals:
 
-1. Keep feature code grouped by user-facing capability.
-2. Separate rendering and interaction from data access.
-3. Make shared task and notification changes visible in more than one feature.
-4. Represent loading, success, and failure explicitly.
-5. Keep the architecture simple enough to explain and extend.
+1. Organize the application into independently understandable user-facing features.
+2. Separate data loading and business coordination from form and table presentation.
+3. Demonstrate shared state and predictable state updates.
+4. Show loading, success, and error states for asynchronous requests.
+5. Provide separate standard-user and administrator experiences for the demonstration.
 
-## 2. Functional requirements and scope
+## 2. Functional requirements
 
-TaskFlow represents a workspace where a user can review progress, manage tasks, and receive activity updates. The dashboard summarizes active projects, open tasks, completion, and team size. It displays an activity chart with a selectable time range and a short list of priorities. The Tasks feature supports creating tasks, filtering by completion state or project, and marking tasks complete or incomplete. The Projects area allows project creation and opens a project-specific task view. The Notifications feature displays recent activity, shows unread items, and allows one or all items to be marked as read. Workspace controls include search, profile-name editing, display preferences, and an in-app help guide.
+The interface supports two demonstration roles. A standard user can review a dashboard, estimate a vehicle price, browse market listings, and see valuation history created during the current session. An administrator can use the dashboard and estimator, inspect the vehicle dataset, review model analytics, and open an activity feed. The role selector is a UI demonstration only; it is not secure authentication or authorization.
 
-These capabilities satisfy the requirement to implement at least three independent functional features. The dashboard and task list share task data: when a task is toggled in the Tasks feature, the global state updates and the dashboard's completion count changes. Notifications also contribute an unread count to the application shell. This provides a concrete example of communication between components that do not directly call each other.
+The price estimator accepts make, model, year, mileage, fuel type, transmission, and an optional image file. When the user submits the form, the interface displays a loading state, then a sample estimated price, a lower and upper range, and a confidence value. Selecting an image changes the demo confidence indicator, but image content is not analyzed. This behavior is labeled clearly in the UI so that the mock result is not mistaken for real deep-learning inference.
 
-Authentication and server-side persistence are not included. Projects and tasks can be created in the browser, but their data is held in application memory and resets after a reload. The assignment gives authentication and settings as possible functional modules, while the required implementation threshold is at least three independent features. This prototype selects the subset with the clearest demonstration of modularity and asynchronous state. In a larger implementation, authentication and settings would be separate feature modules with their own routes and services.
+The dashboard contains sample market indicators and a weekly valuation chart. Market listings display structured vehicle attributes such as year, mileage, fuel, location, and asking price. The administrator model analytics page shows illustrative version, error, dataset-size, and image-count values. Activity items can be marked read individually or all at once.
+
+These areas satisfy the requirement to implement multiple independent features. The project contains Dashboard, Estimator, Vehicles, Analytics, History, and Notifications modules. Each module has its own screen responsibilities and uses shared code only for common concerns such as data loading, metrics, and headings.
 
 ## 3. Architecture and component responsibilities
 
-The application follows a feature-based React structure. `App.tsx` owns the application shell, sidebar navigation, and selection of the active feature. It does not contain the feature's data fetching rules. The `features` directory groups page-level components by capability: `dashboard`, `tasks`, and `notifications`. Each feature can be developed with limited knowledge of the internal UI of the others.
+The application uses feature-based organization. The `features` directory contains folders for `dashboard`, `estimator`, `vehicles`, `analytics`, `history`, and `notifications`. `App.tsx` provides the application shell and role-based navigation. It chooses which feature to display based on the current role and active view. The `state` directory contains the Context API provider and reducer. Shared data contracts, mock API functions, hooks, and reusable presentation components live in `shared`.
 
-Shared concerns are held outside feature folders. `shared/api/types.ts` defines TypeScript contracts for tasks, notifications, dashboard summary data, and asynchronous status. `shared/api/mockApi.ts` supplies asynchronous API functions. `shared/hooks/useAppData.ts` coordinates calls to that adapter and exposes data, status, and retry information to UI components. `state/AppContext.tsx` contains the application-wide state and reducer. The reducer handles navigation, loading task and notification data, toggling task completion, and marking notifications as read.
+The implementation also demonstrates the container/presentational component pattern. A container coordinates data and behavior, while a presentational component focuses on rendering and user input. `EstimatorContainer` calls the price-prediction hook and passes `isLoading` and a submit callback to `EstimatorForm`. The form collects values and invokes that callback; it does not know how an API request is performed. `VehicleInventoryContainer` loads records and passes them to `VehicleTable`, which only displays the listing rows. `DashboardPage` coordinates its dashboard data and composes shared cards, chart markup, and status presentation.
 
-The data flow is one-directional. A feature component calls a shared hook. The hook calls the API adapter and dispatches successful shared data into the reducer. React rerenders components that read the changed context. A user action in the UI dispatches a typed action; the reducer returns a new state object instead of mutating the old one. This makes the state changes predictable and provides a clear place to explain cross-feature updates.
+The shared `components` directory is intentionally populated. `AsyncState` displays loading and error messages and can show a retry button. `MetricCard` renders one labeled metric. `PageHeading` provides a consistent title, description, and optional action. Each component has a narrow responsibility and can be reused in multiple feature modules.
 
-The Context API is used at the application boundary through `AppProvider`. This prevents feature pages from passing task arrays and callbacks through many intermediate components. The current state is small, so one provider and reducer remain understandable. The architecture diagram is stored in `docs/architecture.mmd` and rendered in the README using Mermaid.
+Data flow is one-directional. A feature container calls a custom hook. The hook calls the mock API and returns data, status, and retry behavior. On success, shared records or predictions are dispatched to the reducer where they need to be available across screens. React rerenders components that consume the changed Context value. Typed actions such as `prediction/add` and `role/change` make state transitions explicit.
 
-## 4. Implementation and asynchronous state management
+## 4. Asynchronous state management
 
-The mock API exposes asynchronous functions for tasks, notifications, and dashboard summary data. Each function returns a promise after a short delay to model network latency. The UI therefore does not treat data as immediately available. The mock adapter also supports an error demonstration: adding `?simulateError=1` to the local URL makes requests reject, allowing the loading and error branches to be observed without changing source code.
+The mock API in `shared/api/mockApi.ts` returns promises after a delay. It exposes operations for dashboard summary data, vehicle listings, notifications, model metrics, and price estimates. A query parameter, `?simulateError=1`, makes the demo service reject requests. This allows the loading and error paths to be shown without a live backend.
 
-The shared hooks translate asynchronous outcomes into explicit UI states. On the initial request, the feature displays a loading indicator or message. On success, the task table, summary values, chart, or notification rows are rendered. On failure, the screen shows a clear error message. The Tasks page also offers a retry action. The success result for tasks is stored in Context so the Dashboard and Tasks pages use the same records rather than loading independent copies.
+The reusable `AsyncState` component handles the shared presentation for loading and error outcomes. Feature hooks own request behavior and expose a typed status: `loading`, `success`, or `error`. The estimator has an additional `idle` state before the first submission. On successful prediction, the hook adds the prediction to shared Context state. The dashboard can show recent valuations and the standard-user history page can list the same prediction.
 
-The state update sequence is:
+The reducer applies changes by returning a new state object. For example, adding a prediction creates a new predictions array rather than mutating the previous array. This makes updates predictable and lets separate screens display consistent results. A failed request does not create a prediction; the estimator shows an error and the user can retry.
 
-1. A page calls its data hook when it mounts.
-2. The hook requests the needed resource from the mock API.
-3. The UI presents a loading state while the promise is pending.
-4. The hook dispatches the result to the reducer, or records an error.
-5. React renders the success or error state from the updated data.
+To demonstrate the full lifecycle, the application should be opened normally first. The dashboard or market listing shows its loading state briefly and then the returned data. On the estimator page, submitting a vehicle shows the longer prediction-loading state before the result appears. Adding `?simulateError=1` to the local URL and refreshing demonstrates a request failure. Removing that parameter restores the success path.
 
-This pattern keeps data access out of presentational markup and makes the asynchronous behavior visible. If the backend later returns HTTP responses, the adapter can use `fetch`, check `response.ok`, parse JSON, and map server data to the existing types. The feature components can remain largely unchanged as long as the hook contracts stay stable.
+## 5. Global state and role-specific views
 
-The hooks also keep loading concerns local to the resource that needs them. Dashboard summary data has its own status because it is independent of the task list. Task records are loaded into shared state once and reused by the two features that need them. Notification records are loaded by the application shell so the sidebar can display the unread badge even before the user opens the Notifications page. Each effect uses a cleanup flag so that a response arriving after unmount does not update an inactive component.
+Context API with `useReducer` stores the active view, selected role, loaded vehicle records, session predictions, and notifications. This is a small shared state suitable for the assignment. The role selector changes the application view to the dashboard and updates the available navigation items. Standard users receive a valuation-history section, while administrators receive model analytics and activity sections.
 
-The reducer is deliberately limited to state transitions that matter across the interface. A local filter selection stays inside the Tasks page because no other feature needs it. By contrast, task completion belongs in shared state because both Tasks and Dashboard display task information. This distinction helps prevent the global store from becoming a place for every temporary UI detail. For example, whether the task filter is set to “Completed” is a local presentation choice; whether task 3 is completed is an application data change.
+The role mechanism is deliberately described as a demo role selector. It demonstrates how the interface can show different feature sets, but does not protect data. In production, the server must authenticate users and authorize access to administrator endpoints. Hiding a menu item in React alone is not a security control.
 
-## 5. Architectural evaluation and alternatives
+The global Context is also used for cross-feature communication. When an estimate succeeds, the prediction is saved in application state. The dashboard’s recent-valuation section and the history page read from this shared state. Marking an activity item read updates the unread count in the application shell.
 
-The main selected pattern is feature-based architecture with a small shared layer. Its strongest benefit is discoverability: a developer looking for task behavior can start in `features/tasks`, while reusable types, hooks, and API functions have clear shared locations. Feature code has fewer accidental dependencies on other feature screens. The reducer creates a single predictable path for shared changes.
+## 6. Architectural evaluation and alternatives
 
-One alternative is a traditional layered structure, such as `components`, `services`, and `pages`, where files are grouped by technical type. That structure can work well for small applications, but as the product grows it may spread one feature across many folders. A developer making a change to task management might need to search several separate component and service directories. The selected feature-based structure keeps related task UI closer together while still extracting genuinely shared code.
+Feature-based architecture keeps related screen behavior close together. A developer can find estimator form and coordination logic in the estimator feature, while reusable hooks and API contracts remain outside it. This reduces unnecessary dependencies between unrelated screens and supports independent feature work.
 
-Another alternative is Redux Toolkit for global state. Redux Toolkit provides a standardized store, middleware support, and strong developer tooling. It becomes useful when state transitions become numerous, when state must be persisted or synchronized, or when debugging requires action history. For this assignment, Context API and `useReducer` require less setup and make the core idea easier to explain. The trade-off is that a single Context can trigger broad rerenders and can become difficult to maintain if unrelated state is accumulated in it. If TaskFlow grows, state can be split by domain or migrated to Redux Toolkit without replacing the feature folders or API adapter.
+One alternative is a technical-layer architecture with folders such as `components`, `services`, and `pages`. This can be effective for a small application, but a feature may become distributed across several folders as it grows. Feature-based folders make it easier to identify which files belong to a product capability. The project still uses shared technical layers for truly reusable code, rather than duplicating common behavior inside every feature.
 
-Potential maintainability issues include the mock API being in-memory, the absence of route-based navigation, and the use of one shared reducer for several domains. Fixed sample data cannot validate server permissions, pagination, or concurrent updates. These limits are explicit and bounded. A production version should add API validation, persistence, authentication, route-level code splitting, accessibility review, and error logging. It should also separate loading and error state more systematically if many resources are introduced.
+Another alternative for global state is Redux Toolkit. It provides standardized store patterns, middleware, and developer tools that can help when the application has many state transitions, persistence requirements, or complex side effects. Context API with `useReducer` is easier to explain and adequate for the limited shared state in this prototype. A single Context may cause broad rerenders if the application grows. Future improvements could split state by domain or move to Redux Toolkit.
 
-The architecture also has a clear boundary for handling these changes. A real backend client can replace the mock adapter while retaining typed return values. A persistence layer can be introduced behind that client without asking a dashboard component to understand browser storage or database details. The reducer can be divided into task and notification contexts if unrelated updates begin causing unnecessary rerenders. Routes can replace the current active-view switch when deep links, browser history, and access control become important. These steps preserve the current feature boundaries while allowing the implementation details to evolve.
+The container/presentational pattern is another deliberate decision. Keeping API orchestration in containers lets the form and table components remain focused on rendering and user interaction. This improves reuse and makes UI changes less likely to affect API behavior. The trade-off is additional files and component boundaries, which may be excessive for a very small screen. In this project, the pattern is useful because it is a learning objective and makes responsibilities explicit.
 
-The current user interface uses buttons and semantic sections for its main actions, and the task checkboxes expose accessible labels. A production review should still examine keyboard navigation, focus movement after view changes, contrast, and announcement of asynchronous errors to assistive technologies. Responsive CSS reduces the sidebar to an icon rail on narrow screens and changes the task and project grids to fewer columns. This keeps the prototype usable on smaller windows, although a production design would test more device sizes and long translated labels.
+## 7. Scalability, limitations, and future work
 
-## 6. Technology and design decisions
+The current implementation uses fixed sample data in browser memory. Estimates, role selection, and read states reset after refresh. The price formula is illustrative, and the displayed model metrics are not measured. There is no actual image processing, REST server, trained model, persistent database, real account login, or access-control system.
 
-React was selected because the assignment explicitly supports it and its component model maps naturally to feature pages and reusable shared components. TypeScript makes API data shapes and reducer actions explicit. This reduces mistakes such as confusing a task identifier with notification data and improves editor support during future changes. Vite provides a compact development server and build setup, which keeps project configuration manageable.
+For a full dissertation platform, the mock API adapter would be replaced with a REST client. The backend would validate vehicle attributes, store uploaded images, prepare market features, call a versioned prediction service, and return the estimate with model metadata. The user interface should distinguish model confidence and price interval from a single point estimate. Evaluation metrics such as MAE should be calculated on a documented held-out dataset, not hard-coded into the frontend.
 
-Context API with `useReducer` was chosen because the application has a few cross-feature values and a small number of state transitions. A reducer is useful for explaining state changes as named actions, such as `task/toggle` and `notifications/readAll`. The mock API was selected so asynchronous operations can be demonstrated without requiring network services. The adapter is isolated so replacing the mock with REST calls does not require embedding request logic in feature components.
+The frontend could add route-based navigation, pagination, server-side filtering, persistent prediction history, image previews, accessible form validation, and request cancellation. The administrator module could display real dataset quality checks, model version history, and drift indicators. Role permissions should be enforced by the backend and reflected in the UI from authenticated user claims.
 
-The interface uses a persistent sidebar and a content area that switches between feature pages. This makes module boundaries visible during the demonstration. The dashboard chart is built with CSS bars from typed weekly activity data, avoiding an additional chart dependency for a simple visualization. Responsive layout rules adapt the sidebar and content for narrower screens.
+## 8. Technology decisions and conclusion
 
-## 7. Conclusion
+React was selected because its component model supports feature pages and reusable shared UI. TypeScript describes vehicle, listing, prediction, metric, role, and async-state data shapes. Vite provides the development server and build configuration. Context API and `useReducer` provide a lightweight predictable global state for the prototype.
 
-TaskFlow demonstrates a modular frontend architecture through three feature modules, shared TypeScript contracts, reusable asynchronous hooks, an API adapter, and a reducer-backed Context provider. It handles loading, successful data retrieval, and request failure, and it shows communication between independent components by sharing task completion and unread notification state.
-
-The selected solution is intentionally small and explainable. Feature-based organization supports independent development, while Context API avoids the setup overhead of a larger state library at this scale. The main limitations are the lack of a production backend and persistent storage. These are suitable extension points rather than hidden behavior: the API adapter, feature folders, and state reducer provide clear places to add them.
+AutoValue Lab demonstrates a modular frontend architecture for the dissertation domain while keeping the mock nature of its prediction behavior explicit. Independent features, container/presentational boundaries, shared components and hooks, typed API contracts, role-specific navigation, and asynchronous states provide concrete material for the architecture diagram, demonstration, and oral defense. The architecture establishes clear extension points for connecting market data and a real deep-learning inference service later.

@@ -1,80 +1,102 @@
-# TaskFlow
+# AutoValue Lab
 
-A modular project-management dashboard built with React, TypeScript, and Vite for Assignment 1. The sample application contains three independent features: Dashboard, Tasks, and Notifications.
+AutoValue Lab is a frontend architecture prototype connected to the dissertation topic **“Development of a Deep Learning Framework for Used Car Price Prediction Using Vehicle Images and Market Data.”** It demonstrates how a user interface for vehicle valuation can be organized into independent React features.
 
-## Requirements
-
-- Node.js 20.19+ or 22.12+
-- npm
+> This is a frontend assignment prototype. The API is mocked, the price calculation is illustrative, role switching is a demo only, and no trained deep-learning model or real authentication is connected.
 
 ## Run locally
+
+Requirements: Node.js 20.19+ or 22.12+, and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local address printed by Vite, usually `http://localhost:5173`. Create a production build with `npm run build`.
+Open the local address printed by Vite, usually `http://localhost:5173`.
 
-## Demonstrate the async error state
+## Demonstrate asynchronous states
 
-First run `npm run dev` in the terminal. Then, in the browser address bar, add `?simulateError=1` to the local app address, for example `http://localhost:5173/?simulateError=1`. This makes the mock API reject requests, so the loading-to-error transition appears. Remove `?simulateError=1` from the address and refresh to return to the normal state. The query goes in the browser address bar, not in the terminal.
+1. Open the application normally. The dashboard and market listing show a loading state before sample data appears.
+2. Open **Price estimator**, enter vehicle details, optionally select an image, and submit. The interface shows a loading state, then a price range.
+3. To demonstrate failure, add `?simulateError=1` to the app URL in the browser address bar, for example `http://localhost:5173/?simulateError=1`, then refresh. Requests fail and the UI shows an error with a retry action.
+4. Remove the query parameter and refresh to return to normal behavior.
 
-## Features
+The image filename is accepted as input, but this frontend does not upload or analyze image pixels. The mock service estimates a sample price from structured fields and uses image presence only to demonstrate a confidence display.
 
-- **Dashboard:** project summary, switchable activity period, task focus list, and selectable projects.
-- **Tasks:** create tasks, filter by status or project, mark tasks complete, and view loading/error/success states.
-- **Projects:** create projects from the sidebar or dashboard and open each project to see its tasks.
-- **Notifications:** unread count, mark one notification read, and mark all read.
-- **Workspace controls:** search tasks/projects, edit the demo display name, toggle dark/compact appearance, and open the built-in help guide.
-- **Shared state:** a reducer in Context API keeps navigation, tasks, and notifications predictable across features.
-- **Data access:** feature components use custom hooks; hooks call the mock API instead of embedding data access in UI components.
+## Demo roles
 
-## Architecture
+Use the **Demo role** selector in the top bar to switch between:
 
-![TaskFlow frontend architecture](docs/architecture.svg)
+- **Standard user:** overview, price estimator, market listings, and personal valuation history.
+- **Administrator:** overview, estimator, vehicle dataset, model analytics, and activity feed.
 
-The editable sources are [architecture.mmd](docs/architecture.mmd) and [architecture.svg](docs/architecture.svg). The SVG is the ready-to-view diagram; the `.mmd` file is the text source used to describe its logic.
+The role switch demonstrates role-based navigation and separate user/admin experiences. It is not a security boundary; real authorization must be enforced by a backend.
 
-Feature modules may use the shared API hooks and shared state. The API adapter does not depend on feature UI. Replace `src/shared/api/mockApi.ts` with `fetch()` calls when a backend is available, keeping the feature-facing hook contracts stable.
+## Features and architecture
+
+![AutoValue Lab frontend architecture](docs/architecture.svg)
+
+Editable diagram source: [architecture.mmd](docs/architecture.mmd).
+
+The technical report is available as [Word document](docs/technical-report.docx) and as editable [Markdown source](docs/technical-report.md). The Russian [defense guide](docs/defense-guide.md) contains a demo script and likely questions.
+
+- **Dashboard:** sample market indicators and weekly valuation chart.
+- **Price estimator:** vehicle image selection and structured market attributes; async request and price range result.
+- **Market listings / vehicle dataset:** independently loaded sample vehicle records.
+- **My valuations:** session-level prediction history for a standard user.
+- **Model analytics:** administrator-only sample metrics for model monitoring.
+- **Activity feed:** administrator-only notifications with read/unread actions.
+
+### Container and presentational components
+
+Feature containers coordinate data and behavior. For example, `EstimatorContainer` calls the prediction hook and passes its result to `EstimatorForm`. The form renders fields and calls the supplied submit callback; it does not know how the API works. `VehicleInventoryContainer` loads the listing data and passes it to `VehicleTable` for display. Shared components such as `AsyncState`, `MetricCard`, and `PageHeading` can be reused across multiple features.
 
 ## Project structure
 
 ```text
 src/
   features/
-    dashboard/       Dashboard page and analytics presentation
-    tasks/            Task list, filters, and completion interaction
-    notifications/    Notification list and read actions
+    dashboard/       Dashboard container and market summary
+    estimator/       Estimator container and presentational form
+    vehicles/        Listing container and presentational table
+    analytics/       Administrator model metrics
+    history/         Standard-user prediction history
+    notifications/   Administrator activity feed
   shared/
-    api/              Typed API contracts and mock API adapter
-    hooks/            Async data hooks used by feature modules
-  state/              Context API provider and reducer
-  App.tsx             Application shell and feature navigation
-  App.css             Application styles and responsive layout
+    api/             TypeScript contracts and mock API adapter
+    components/      AsyncState, MetricCard, PageHeading
+    hooks/           Async resource, notification, and prediction hooks
+  state/             Context API provider and reducer
+  App.tsx            App shell and role-based navigation
+  App.css            Application styles
 docs/
-  architecture.svg    Ready-to-view system architecture diagram
-  architecture.mmd    Editable diagram source
-  technical-report.md Assignment technical report
+  architecture.svg   Ready-to-view system diagram
+  architecture.mmd   Editable Mermaid source
+  technical-report.md
+  defense-guide.md
 ```
 
-## Architectural decisions
+## State management and async flow
 
-The application uses a feature-based structure to keep each page's presentation and interaction together. Shared types, hooks, and the API adapter live outside feature folders to avoid duplicate data-access logic. Context API with `useReducer` is used for small cross-feature state. This is intentionally simpler than Redux Toolkit for the current scope; Redux becomes useful when state transitions, middleware, persistence, or debugging needs grow.
+Feature hooks call the mock API adapter. They expose `loading`, `success`, and `error` states. The `EstimatorContainer` submits a typed vehicle input; on success, the prediction is dispatched to the Context API reducer so the dashboard and valuation history can read it. The reducer applies named actions and returns a new state object.
 
-## Scope and limitations
+## Architectural evaluation
 
-The API is mocked in the browser and returns sample records after a short delay. New projects, tasks, and preferences live in application memory and reset after reload. Authentication, a production backend, and persistent storage are outside this assignment prototype. The UI is responsive and focuses on three independent modules.
+The project uses feature-based architecture with container/presentational separation. Context API and `useReducer` are sufficient for the small cross-feature state in this prototype. An alternative is Redux Toolkit, which offers a more standardized store and tooling for larger applications with complex updates and side effects. A technical-layer folder structure is another option, but it can spread each feature across several directories.
 
-## Connecting project to a GitHub repository
+For a production dissertation system, the mock adapter would be replaced by a REST backend serving market data and model inference. Authentication, authorization, image storage, data validation, persistence, and model evaluation would be implemented outside this frontend prototype.
+
+## Connect to your GitHub repository
+
+Create an empty repository on GitHub, then run these commands in a terminal opened at the project folder. Replace `YOUR-USERNAME` with your GitHub username:
 
 ```bash
 git init -b main
 git add .
-git commit -m "Add TaskFlow project"
-git remote add origin https://github.com/NurzhanT/TaskFlow1.git
+git commit -m "Add AutoValue Lab frontend"
+git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
 git push -u origin main
 ```
 
-
-#
+If `origin` already exists, use `git remote set-url origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git` instead of `git remote add origin ...`.

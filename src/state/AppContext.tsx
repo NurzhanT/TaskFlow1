@@ -6,76 +6,64 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
-import type { NotificationItem, Task, ViewId } from "../shared/api/types";
+import type {
+  NotificationItem,
+  PricePrediction,
+  UserRole,
+  ViewId,
+  VehicleListing,
+} from "../shared/api/types";
 
 type AppState = {
   activeView: ViewId;
-  tasks: Task[];
-  tasksLoaded: boolean;
+  role: UserRole;
+  displayName: string;
+  vehicles: VehicleListing[];
+  vehiclesLoaded: boolean;
+  predictions: PricePrediction[];
   notifications: NotificationItem[];
   notificationsLoaded: boolean;
-  projects: string[];
-  selectedProject: string | null;
 };
 
 type Action =
   | { type: "view/change"; view: ViewId }
-  | { type: "project/select"; name: string | null }
-  | { type: "project/create"; name: string }
-  | { type: "task/create"; task: Task }
-  | { type: "tasks/load"; tasks: Task[] }
-  | { type: "task/toggle"; id: number }
+  | { type: "role/change"; role: UserRole }
+  | { type: "profile/name"; name: string }
+  | { type: "vehicles/load"; vehicles: VehicleListing[] }
+  | { type: "prediction/add"; prediction: PricePrediction }
   | { type: "notifications/load"; notifications: NotificationItem[] }
   | { type: "notification/read"; id: number }
   | { type: "notifications/readAll" };
 
 const initialState: AppState = {
   activeView: "dashboard",
-  tasks: [],
-  tasksLoaded: false,
+  role: "user",
+  displayName: "Alex Morgan",
+  vehicles: [],
+  vehiclesLoaded: false,
+  predictions: [],
   notifications: [],
   notificationsLoaded: false,
-  projects: ["Website redesign", "Marketing launch", "Mobile app"],
-  selectedProject: null,
 };
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "view/change":
+      return { ...state, activeView: action.view };
+    case "profile/name":
+      return { ...state, displayName: action.name };
+    case "role/change":
       return {
         ...state,
-        activeView: action.view,
-        selectedProject: action.view === "tasks" ? state.selectedProject : null,
+        role: action.role,
+        activeView: "dashboard",
       };
-    case "project/select":
-      return { ...state, selectedProject: action.name, activeView: "tasks" };
-    case "project/create":
-      return { ...state, projects: [...state.projects, action.name] };
-    case "task/create":
+    case "vehicles/load":
+      return { ...state, vehicles: action.vehicles, vehiclesLoaded: true };
+    case "prediction/add":
       return {
         ...state,
-        tasks: [action.task, ...state.tasks],
-        tasksLoaded: true,
-      };
-    case "tasks/load": {
-      const loadedIds = new Set(action.tasks.map((task) => task.id));
-      return {
-        ...state,
-        tasks: [
-          ...action.tasks,
-          ...state.tasks.filter((task) => !loadedIds.has(task.id)),
-        ],
-        tasksLoaded: true,
-      };
-    }
-    case "task/toggle":
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.id
-            ? { ...task, completed: !task.completed }
-            : task,
-        ),
+        predictions: [action.prediction, ...state.predictions],
       };
     case "notifications/load":
       return {
@@ -103,17 +91,26 @@ function reducer(state: AppState, action: Action): AppState {
   }
 }
 
-type AppContextValue = { state: AppState; dispatch: Dispatch<Action> };
+type AppContextValue = {
+  state: AppState;
+  dispatch: Dispatch<Action>;
+};
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const value = useMemo(() => ({ state, dispatch }), [state]);
+
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
 export function useAppState() {
   const context = useContext(AppContext);
-  if (!context) throw new Error("useAppState must be used inside AppProvider");
+
+  if (!context) {
+    throw new Error("useAppState must be used inside AppProvider");
+  }
+
   return context;
 }
